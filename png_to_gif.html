@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PNG → GIF Generator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/gif.js.optimized/dist/gif.js"></script>
+
+<style>
+* { 
+    box-sizing: border-box; 
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e293b, #0f172a);
+    color: white;
+}
+
+.card {
+    width: 850px;
+    max-width: 95%;
+    padding: 30px;
+    border-radius: 30px;
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(15px);
+    display: flex;
+    flex-direction: column;
+}
+
+h1 {
+    text-align: center;
+    margin-top: 0;
+}
+
+#dropZone {
+    height: 200px;
+    border: 4px dashed rgba(255, 255, 255, 0.3);
+    border-radius: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    font-size: 24px;
+    transition: 0.3s;
+    cursor: pointer;
+}
+
+#dropZone.hover {
+    transform: scale(1.02);
+    border-color: cyan;
+    background: rgba(0, 255, 255, 0.08);
+}
+
+#workspace {
+    display: none; /* 파일 드롭 전에는 숨김 */
+    flex-direction: column;
+    margin-top: 20px;
+}
+
+.preview-container {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.preview-container img {
+    max-width: 450px;
+    width: 100%;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    background: #000;
+}
+
+.controls {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 20px;
+    border-radius: 15px;
+}
+
+.controls label {
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    opacity: 0.9;
+    flex: 1;
+}
+
+.controls input {
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    font-size: 16px;
+    transition: 0.2s;
+}
+
+.controls input:focus {
+    outline: 2px solid cyan;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.render-btn-container {
+    text-align: center;
+    margin-top: 20px;
+}
+
+button {
+    padding: 12px 30px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 18px;
+    background: #00d4ff;
+    color: #0f172a;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #3cff00;
+    transform: translateY(-2px);
+}
+
+button:disabled {
+    background: #555;
+    color: #999;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.progress {
+    height: 24px;
+    background: #222;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 20px;
+    display: none;
+}
+
+.bar {
+    width: 0%;
+    height: 100%;
+    transition: 0.2s;
+    background: linear-gradient(90deg, #00d4ff, #3cff00);
+}
+
+#status-container {
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 15px;
+}
+
+#status {
+    opacity: 0.8;
+}
+
+#result {
+    margin-top: 30px;
+    text-align: center;
+    display: none;
+    padding-top: 20px;
+    border-top: 2px dashed rgba(255,255,255,0.2);
+}
+
+#result img {
+    max-width: 450px;
+    width: 100%;
+    border-radius: 15px;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h1>PNG → GIF</h1>
+
+    <div id="dropZone">
+        PNG 여러 장 드래그
+        <div style="font-size:14px;opacity:0.6;margin-top:10px;">
+            여기에 파일을 놓으세요
+        </div>
+    </div>
+
+    <div id="workspace">
+        <div class="preview-container">
+            <h3>실시간 미리보기</h3>
+            <img id="livePreviewImg" src="" alt="미리보기 준비 중">
+        </div>
+
+        <div class="controls">
+            <label>
+                프레임 지연 시간 (ms) - 실시간 반영
+                <input type="number" id="delayInput" value="100" min="10" step="10">
+            </label>
+            <label>
+                품질 (1~20, 낮을수록 고품질)
+                <input type="number" id="qualityInput" value="10" min="1" max="20">
+            </label>
+        </div>
+
+        <div class="render-btn-container">
+            <button id="renderBtn">GIF 렌더링 시작</button>
+        </div>
+
+        <div id="status-container">
+            <div id="status">대기중</div>
+            <div id="percent">0%</div>
+        </div>
+
+        <div class="progress" id="progressContainer">
+            <div class="bar" id="bar"></div>
+        </div>
+
+        <div id="result">
+            <h2>렌더링 완료!</h2>
+            <img id="finalGifImg" src="">
+            <br>
+            <a id="downloadLink" href="" download="animation.gif">
+                <button style="margin-top:15px; background:#fff;">결과물 다운로드</button>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+const dz = document.getElementById("dropZone");
+const workspace = document.getElementById("workspace");
+const livePreviewImg = document.getElementById("livePreviewImg");
+const delayInput = document.getElementById("delayInput");
+const qualityInput = document.getElementById("qualityInput");
+const renderBtn = document.getElementById("renderBtn");
+
+const progressContainer = document.getElementById("progressContainer");
+const statusContainer = document.getElementById("status-container");
+const bar = document.getElementById("bar");
+const status = document.getElementById("status");
+const percent = document.getElementById("percent");
+
+const result = document.getElementById("result");
+const finalGifImg = document.getElementById("finalGifImg");
+const downloadLink = document.getElementById("downloadLink");
+
+let workerBlobUrl = null;
+let currentFiles = [];
+let objectUrls = [];
+let livePreviewInterval = null;
+let currentFrameIndex = 0;
+
+// 워커 스크립트를 Blob으로 로드
+async function getWorkerUrl() {
+    if (workerBlobUrl) return workerBlobUrl;
+    try {
+        const response = await fetch("https://cdn.jsdelivr.net/npm/gif.js.optimized/dist/gif.worker.js");
+        const blob = await response.blob();
+        workerBlobUrl = URL.createObjectURL(blob);
+        return workerBlobUrl;
+    } catch (error) {
+        console.error("Worker fetch error:", error);
+        alert("워커 스크립트를 로드 실패. 로컬 서버 환경인지 확인하세요.");
+        return null;
+    }
+}
+
+// 실시간 미리보기 재생 함수
+function playLivePreview() {
+    if (livePreviewInterval) clearInterval(livePreviewInterval);
+    if (objectUrls.length === 0) return;
+
+    let delayMs = parseInt(delayInput.value, 10) || 100;
+    
+    // 첫 프레임 즉시 표시
+    livePreviewImg.src = objectUrls[currentFrameIndex];
+
+    livePreviewInterval = setInterval(() => {
+        currentFrameIndex = (currentFrameIndex + 1) % objectUrls.length;
+        livePreviewImg.src = objectUrls[currentFrameIndex];
+    }, delayMs);
+}
+
+// 지연 시간 입력값이 변경될 때마다 미리보기 속도 즉시 업데이트
+delayInput.addEventListener('input', playLivePreview);
+
+function updateProgress(v) {
+    bar.style.width = v + "%";
+    percent.innerText = Math.floor(v) + "%";
+}
+
+dz.addEventListener("dragover", e => {
+    e.preventDefault();
+    dz.classList.add("hover");
+});
+
+dz.addEventListener("dragleave", () => {
+    dz.classList.remove("hover");
+});
+
+dz.addEventListener("drop", e => {
+    e.preventDefault();
+    dz.classList.remove("hover");
+
+    let files = [...e.dataTransfer.files]
+        .filter(f => f.type === "image/png")
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+    if (!files.length) {
+        alert("PNG 파일이 없습니다.");
+        return;
+    }
+
+    currentFiles = files;
+    
+    // 기존 Object URL 메모리 해제
+    objectUrls.forEach(url => URL.revokeObjectURL(url));
+    
+    // 새 파일의 Object URL 생성
+    objectUrls = currentFiles.map(f => URL.createObjectURL(f));
+    
+    currentFrameIndex = 0;
+    
+    // 드롭존 축소 및 워크스페이스 표시
+    dz.style.height = "80px";
+    dz.innerHTML = `<div style="font-size:18px;">PNG ${files.length}장 로드됨 (다시 드래그하여 교체 가능)</div>`;
+    workspace.style.display = "flex";
+    result.style.display = "none";
+    statusContainer.style.display = "none";
+    progressContainer.style.display = "none";
+
+    // 미리보기 시작
+    playLivePreview();
+});
+
+renderBtn.addEventListener("click", async () => {
+    if (currentFiles.length === 0) return;
+
+    renderBtn.disabled = true;
+    statusContainer.style.display = "flex";
+    progressContainer.style.display = "block";
+    result.style.display = "none";
+    
+    status.innerText = "워커 스크립트 로드 중...";
+    const workerScriptUrl = await getWorkerUrl();
+    if (!workerScriptUrl) {
+        status.innerText = "렌더링 준비 실패";
+        renderBtn.disabled = false;
+        return;
+    }
+
+    updateProgress(0);
+
+    const delayMs = parseInt(delayInput.value, 10) || 100;
+    const renderQuality = parseInt(qualityInput.value, 10) || 10;
+
+    const gif = new GIF({
+        workers: navigator.hardwareConcurrency || 2,
+        quality: renderQuality,
+        workerScript: workerScriptUrl
+    });
+
+    for (let i = 0; i < currentFiles.length; i++) {
+        const img = new Image();
+        img.src = objectUrls[i];
+
+        await new Promise((resolve, reject) => {
+            img.onload = () => {
+                gif.addFrame(img, { delay: delayMs });
+                updateProgress(((i + 1) / currentFiles.length) * 40);
+                status.innerText = currentFiles[i].name + " 추가 중";
+                resolve();
+            };
+            img.onerror = () => reject(new Error("Image load failed"));
+        });
+    }
+
+    status.innerText = "GIF 렌더링 중...";
+
+    gif.on('progress', function(p) {
+        const renderProgress = 40 + (p * 60);
+        updateProgress(renderProgress);
+    });
+
+    gif.on("finished", blob => {
+        updateProgress(100);
+        status.innerText = "렌더링 완료!";
+        renderBtn.disabled = false;
+        
+        let url = URL.createObjectURL(blob);
+        finalGifImg.src = url;
+        downloadLink.href = url;
+        result.style.display = "block";
+        
+        // 부드러운 스크롤 이동
+        result.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    gif.on("abort", () => {
+        status.innerText = "실패: 렌더링이 중단되었습니다.";
+        renderBtn.disabled = false;
+    });
+
+    try {
+        gif.render();
+    } catch (err) {
+        console.error("Render Error:", err);
+        status.innerText = "렌더링 오류 발생.";
+        renderBtn.disabled = false;
+    }
+});
+</script>
+
+</body>
+</html>
