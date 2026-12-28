@@ -1,423 +1,675 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PNG → GIF Generator</title>
-
-<script src="https://cdn.jsdelivr.net/npm/gif.js.optimized/dist/gif.js"></script>
-
+<title>PNG → GIF 변환기 · Webpages</title>
+<script>
+try {
+  if (localStorage.getItem('webpages-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+} catch {}
+</script>
 <style>
-* { 
-    box-sizing: border-box; 
+* { box-sizing: border-box; }
+:root {
+  color-scheme: light;
+  --paper: #f7f8fc; --surface: #fff; --soft: #eef2fa; --ink: #182340;
+  --muted: #52627c; --line: #dce2ee; --blue: #3159dc; --tint: #eef3ff;
+  --dash: #98adef; --error: #ac2533; --shadow: 0 8px 24px #15275b09;
 }
-
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #111621; --surface: #1c2332; --soft: #273246; --ink: #f3f5ff;
+  --muted: #b3c0d7; --line: #354159; --blue: #a1bbff; --tint: #233154;
+  --dash: #7795ea; --error: #ffa9ae; --shadow: 0 8px 24px #0002;
+}
 body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-family: Arial, sans-serif;
-    background: linear-gradient(135deg, #0f172a, #1e293b, #0f172a);
-    color: white;
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", Arial, "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+  letter-spacing: -.025em; word-break: keep-all; overflow-wrap: anywhere;
 }
-
-.card {
-    width: 850px;
-    max-width: 95%;
-    padding: 30px;
-    border-radius: 30px;
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(15px);
-    display: flex;
-    flex-direction: column;
+[hidden] { display: none !important; }
+h1,h2,p { margin: 0; }
+h1 { font-size: clamp(30px,4vw,42px); line-height: 1.25; letter-spacing: -.055em; }
+h2 { font-size: 22px; letter-spacing: -.04em; }
+p { color: var(--muted); }
+a { color: inherit; text-decoration: none; }
+button,input,select { font: inherit; color: inherit; }
+button { letter-spacing: inherit; cursor: pointer; border: 0; padding: 0; background: none; }
+a:focus,button:focus,input:focus,select:focus { outline: 3px solid var(--blue); outline-offset: 4px; }
+:focus:not(:focus-visible) { outline: none; }
+svg { display: block; flex: none; }
+.wrap { width: 92%; max-width: 992px; margin: 0 auto; }
+header { border-bottom: 1px solid var(--line); background: var(--surface); }
+nav,.brand,.icon,.row { display: flex; align-items: center; }
+nav,.row { justify-content: space-between; gap: 12px; }
+nav { min-height: 76px; }
+.brand svg { margin-right: 10px; }
+.brand { font-size: 20px; font-weight: 800; letter-spacing: -.05em; }
+.icon {
+  width: 44px; height: 44px; border-radius: 50%; justify-content: center;
+  background: var(--surface); border: 1px solid var(--line); flex-shrink: 0;
 }
-
-h1 {
-    text-align: center;
-    margin-top: 0;
+.icon:hover { color: var(--blue); background: var(--tint); }
+[data-theme="dark"] #moon, :root:not([data-theme="dark"]) #sun { display:none; }
+main.wrap { padding: clamp(36px,7vh,80px) 0 64px; }
+.intro { margin: 10px 0 32px; }
+@media (max-width: 640px) {
+  nav { min-height: 64px; }
+  .wrap { width: calc(100% - 36px); }
+  .intro { font-size: 15px; margin-bottom: 22px; }
 }
-
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+main.wrap { padding-top: 26px; }
+.back { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 15px; margin-bottom: 16px; }
+.back svg { margin-right: 6px; }
+.back:hover { color: var(--blue); }
+.intro { margin-bottom: 26px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; }
 #dropZone {
-    height: 200px;
-    border: 4px dashed rgba(255, 255, 255, 0.3);
-    border-radius: 24px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-direction: column;
-    font-size: 24px;
-    transition: 0.3s;
-    cursor: pointer;
+  width: 100%; display: flex; align-items: center; flex-direction: column;
+  border: 2px dashed var(--dash); border-radius: 15px; padding: 24px 12px 38px;
+  background: var(--tint); transition: border-color .2s, background .2s;
 }
-
-#dropZone.hover {
-    transform: scale(1.02);
-    border-color: cyan;
-    background: rgba(0, 255, 255, 0.08);
+#dropZone svg { width: 100%; height: 156px; max-width: 300px; }
+#dropZone:hover, #app.dragging #dropZone { border-color: var(--blue); }
+#app.dragging .panel { outline: 3px solid var(--blue); }
+#dropZone strong { font-size: clamp(18px,2.4vw,22px); }
+.small { color: var(--muted); font-size: 14px; }
+#dropZone .small { margin: 6px 0 22px; }
+.btn {
+  display: inline-flex; justify-content: center; align-items: center; padding: 10px 18px;
+  min-height: 46px; font-size: 15px; font-weight: 700; border-radius: 12px; background: var(--soft);
 }
-
-#workspace {
-    display: none; /* 파일 드롭 전에는 숨김 */
-    flex-direction: column;
-    margin-top: 20px;
+.btn:hover { background: var(--tint); color: var(--blue); }
+.primary, #dropZone .btn { background: #3056d6; color: white; }
+.primary:hover, #dropZone:hover .btn { background: #2445bc; color: white; }
+button:disabled, fieldset:disabled { opacity: .62; cursor: wait; }
+.privacy { display: flex; justify-content: center; align-items: center; margin: 18px auto 0; }
+.privacy svg { margin-right: 8px; }
+#workspace { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(300px,1fr); gap: 22px; }
+#workspace .panel { min-width: 0; }
+h2 { font-size: 20px; }
+.stage {
+  display: flex; align-items: center; justify-content: center; margin: 18px 0;
+  height: 300px; border-radius: 14px; background: var(--soft); overflow: hidden;
 }
-
-.preview-container {
-    text-align: center;
-    margin-bottom: 20px;
+.frame {
+  background-color: white; background-image: conic-gradient(#e6e8ef 25%,white 0 50%,#e6e8ef 0 75%,white 0);
+  background-size: 20px 20px; max-width: 100%; max-height: 100%;
 }
-
-.preview-container img {
-    max-width: 450px;
-    width: 100%;
-    border-radius: 15px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-    background: #000;
+.frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#fileName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 15px; align-items: center; }
+.player input { width: 100%; min-width: 0; margin: 0; min-height: 44px; accent-color: var(--blue); }
+#counter { font-variant-numeric: tabular-nums; font-size: 14px; }
+#replace { font-weight: 700; color: var(--blue); min-height: 44px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 18px 0; }
+label { display: block; font-size: 14px; font-weight: 600; }
+input[type=number], select {
+  appearance: auto; display: block; width: 100%; background: var(--paper); font-size: 16px; font-weight: normal;
+  padding: 10px; min-height: 46px; border-radius: 10px; border: 1px solid var(--line); margin-top: 6px;
 }
-
-.controls {
-    display: flex;
-    justify-content: space-between;
-    gap: 15px;
-    background: rgba(0, 0, 0, 0.2);
-    padding: 20px;
-    border-radius: 15px;
+input:invalid { border-color: var(--error); }
+.wide { grid-column: 1/-1; }
+.fields p { margin-top: -7px; }
+.summary { padding: 16px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#renderBtn,#downloadLink { width: 100%; }
+#message { margin: 16px 0; font-size: 15px; color: var(--error); }
+#progress { margin: 18px 0; padding: 14px 18px; }
+progress { display: block; width: 100%; height: 10px; accent-color: var(--blue); margin-top: 12px; }
+#result { margin-top: 22px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 20px; align-items: center; }
+#finalGifImg { display: block; max-height: 260px; max-width: 100%; margin-top: 16px; border-radius: 10px; }
+@media (max-width: 780px) {
+  #workspace { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  main.wrap { padding-top: 12px; }
+  .back { margin-bottom: 12px; }
+  .panel { padding: 16px; border-radius: 18px; }
+  #empty { padding: 10px; }
+  .stage { height: 230px; }
+  #result { grid-template-columns: minmax(0,1fr); }
+  #dropZone .small { font-size: 13px; }
+  .privacy { font-size: 13px; }
 }
-
-.controls label {
-    display: flex;
-    flex-direction: column;
-    font-size: 14px;
-    opacity: 0.9;
-    flex: 1;
-}
-
-.controls input {
-    margin-top: 8px;
-    padding: 10px;
-    border-radius: 8px;
-    border: none;
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    font-size: 16px;
-    transition: 0.2s;
-}
-
-.controls input:focus {
-    outline: 2px solid cyan;
-    background: rgba(255, 255, 255, 0.15);
-}
-
-.render-btn-container {
-    text-align: center;
-    margin-top: 20px;
-}
-
-button {
-    padding: 12px 30px;
-    border: none;
-    border-radius: 12px;
-    cursor: pointer;
-    font-size: 18px;
-    background: #00d4ff;
-    color: #0f172a;
-    font-weight: bold;
-    transition: 0.2s;
-}
-
-button:hover {
-    background: #3cff00;
-    transform: translateY(-2px);
-}
-
-button:disabled {
-    background: #555;
-    color: #999;
-    cursor: not-allowed;
-    transform: none;
-}
-
-.progress {
-    height: 24px;
-    background: #222;
-    border-radius: 999px;
-    overflow: hidden;
-    margin-top: 20px;
-    display: none;
-}
-
-.bar {
-    width: 0%;
-    height: 100%;
-    transition: 0.2s;
-    background: linear-gradient(90deg, #00d4ff, #3cff00);
-}
-
-#status-container {
-    display: none;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-top: 15px;
-}
-
-#status {
-    opacity: 0.8;
-}
-
-#result {
-    margin-top: 30px;
-    text-align: center;
-    display: none;
-    padding-top: 20px;
-    border-top: 2px dashed rgba(255,255,255,0.2);
-}
-
-#result img {
-    max-width: 450px;
-    width: 100%;
-    border-radius: 15px;
+@media (max-width: 339px) {
+  .fields { grid-template-columns: 1fr; }
+  .player { gap: 8px; }
 }
 </style>
 </head>
 <body>
-
-<div class="card">
-    <h1>PNG → GIF</h1>
-
-    <div id="dropZone">
-        PNG 여러 장 드래그
-        <div style="font-size:14px;opacity:0.6;margin-top:10px;">
-            여기에 파일을 놓으세요
-        </div>
-    </div>
-
-    <div id="workspace">
-        <div class="preview-container">
-            <h3>실시간 미리보기</h3>
-            <img id="livePreviewImg" src="" alt="미리보기 준비 중">
-        </div>
-
-        <div class="controls">
-            <label>
-                프레임 지연 시간 (ms) - 실시간 반영
-                <input type="number" id="delayInput" value="100" min="10" step="10">
-            </label>
-            <label>
-                품질 (1~20, 낮을수록 고품질)
-                <input type="number" id="qualityInput" value="10" min="1" max="20">
-            </label>
-        </div>
-
-        <div class="render-btn-container">
-            <button id="renderBtn">GIF 렌더링 시작</button>
-        </div>
-
-        <div id="status-container">
-            <div id="status">대기중</div>
-            <div id="percent">0%</div>
-        </div>
-
-        <div class="progress" id="progressContainer">
-            <div class="bar" id="bar"></div>
-        </div>
-
-        <div id="result">
-            <h2>렌더링 완료!</h2>
-            <img id="finalGifImg" src="">
-            <br>
-            <a id="downloadLink" href="" download="animation.gif">
-                <button style="margin-top:15px; background:#fff;">결과물 다운로드</button>
-            </a>
-        </div>
-    </div>
-</div>
-
+<header>
+  <nav class="wrap" aria-label="주 메뉴">
+    <a class="brand" href="index.html" aria-label="Webpages 도구 모음">
+      <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="11" fill="#345ceb"/>
+        <path d="M8 11l10-5 10 5-10 5z" fill="#fff"/>
+        <path d="M8 17l10 5 10-5M8 23l10 5 10-5" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>Webpages
+    </a>
+    <button class="icon" type="button" id="theme" aria-label="다크 모드" title="다크 모드">
+      <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+        <path id="moon" d="M20.9 13.25A9 9 0 1 1 10.75 3.1 7.5 7.5 0 0 0 20.9 13.25Z"/>
+        <g id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></g>
+      </svg>
+    </button>
+  </nav>
+</header>
 <script>
-const dz = document.getElementById("dropZone");
-const workspace = document.getElementById("workspace");
-const livePreviewImg = document.getElementById("livePreviewImg");
-const delayInput = document.getElementById("delayInput");
-const qualityInput = document.getElementById("qualityInput");
-const renderBtn = document.getElementById("renderBtn");
-
-const progressContainer = document.getElementById("progressContainer");
-const statusContainer = document.getElementById("status-container");
-const bar = document.getElementById("bar");
-const status = document.getElementById("status");
-const percent = document.getElementById("percent");
-
-const result = document.getElementById("result");
-const finalGifImg = document.getElementById("finalGifImg");
-const downloadLink = document.getElementById("downloadLink");
-
-let workerBlobUrl = null;
-let currentFiles = [];
-let objectUrls = [];
-let livePreviewInterval = null;
-let currentFrameIndex = 0;
-
-// 워커 스크립트를 Blob으로 로드
-async function getWorkerUrl() {
-    if (workerBlobUrl) return workerBlobUrl;
-    try {
-        const response = await fetch("https://cdn.jsdelivr.net/npm/gif.js.optimized/dist/gif.worker.js");
-        const blob = await response.blob();
-        workerBlobUrl = URL.createObjectURL(blob);
-        return workerBlobUrl;
-    } catch (error) {
-        console.error("Worker fetch error:", error);
-        alert("워커 스크립트를 로드 실패. 로컬 서버 환경인지 확인하세요.");
-        return null;
-    }
-}
-
-// 실시간 미리보기 재생 함수
-function playLivePreview() {
-    if (livePreviewInterval) clearInterval(livePreviewInterval);
-    if (objectUrls.length === 0) return;
-
-    let delayMs = parseInt(delayInput.value, 10) || 100;
-    
-    // 첫 프레임 즉시 표시
-    livePreviewImg.src = objectUrls[currentFrameIndex];
-
-    livePreviewInterval = setInterval(() => {
-        currentFrameIndex = (currentFrameIndex + 1) % objectUrls.length;
-        livePreviewImg.src = objectUrls[currentFrameIndex];
-    }, delayMs);
-}
-
-// 지연 시간 입력값이 변경될 때마다 미리보기 속도 즉시 업데이트
-delayInput.addEventListener('input', playLivePreview);
-
-function updateProgress(v) {
-    bar.style.width = v + "%";
-    percent.innerText = Math.floor(v) + "%";
-}
-
-dz.addEventListener("dragover", e => {
-    e.preventDefault();
-    dz.classList.add("hover");
-});
-
-dz.addEventListener("dragleave", () => {
-    dz.classList.remove("hover");
-});
-
-dz.addEventListener("drop", e => {
-    e.preventDefault();
-    dz.classList.remove("hover");
-
-    let files = [...e.dataTransfer.files]
-        .filter(f => f.type === "image/png")
-        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-
-    if (!files.length) {
-        alert("PNG 파일이 없습니다.");
-        return;
-    }
-
-    currentFiles = files;
-    
-    // 기존 Object URL 메모리 해제
-    objectUrls.forEach(url => URL.revokeObjectURL(url));
-    
-    // 새 파일의 Object URL 생성
-    objectUrls = currentFiles.map(f => URL.createObjectURL(f));
-    
-    currentFrameIndex = 0;
-    
-    // 드롭존 축소 및 워크스페이스 표시
-    dz.style.height = "80px";
-    dz.innerHTML = `<div style="font-size:18px;">PNG ${files.length}장 로드됨 (다시 드래그하여 교체 가능)</div>`;
-    workspace.style.display = "flex";
-    result.style.display = "none";
-    statusContainer.style.display = "none";
-    progressContainer.style.display = "none";
-
-    // 미리보기 시작
-    playLivePreview();
-});
-
-renderBtn.addEventListener("click", async () => {
-    if (currentFiles.length === 0) return;
-
-    renderBtn.disabled = true;
-    statusContainer.style.display = "flex";
-    progressContainer.style.display = "block";
-    result.style.display = "none";
-    
-    status.innerText = "워커 스크립트 로드 중...";
-    const workerScriptUrl = await getWorkerUrl();
-    if (!workerScriptUrl) {
-        status.innerText = "렌더링 준비 실패";
-        renderBtn.disabled = false;
-        return;
-    }
-
-    updateProgress(0);
-
-    const delayMs = parseInt(delayInput.value, 10) || 100;
-    const renderQuality = parseInt(qualityInput.value, 10) || 10;
-
-    const gif = new GIF({
-        workers: navigator.hardwareConcurrency || 2,
-        quality: renderQuality,
-        workerScript: workerScriptUrl
-    });
-
-    for (let i = 0; i < currentFiles.length; i++) {
-        const img = new Image();
-        img.src = objectUrls[i];
-
-        await new Promise((resolve, reject) => {
-            img.onload = () => {
-                gif.addFrame(img, { delay: delayMs });
-                updateProgress(((i + 1) / currentFiles.length) * 40);
-                status.innerText = currentFiles[i].name + " 추가 중";
-                resolve();
-            };
-            img.onerror = () => reject(new Error("Image load failed"));
-        });
-    }
-
-    status.innerText = "GIF 렌더링 중...";
-
-    gif.on('progress', function(p) {
-        const renderProgress = 40 + (p * 60);
-        updateProgress(renderProgress);
-    });
-
-    gif.on("finished", blob => {
-        updateProgress(100);
-        status.innerText = "렌더링 완료!";
-        renderBtn.disabled = false;
-        
-        let url = URL.createObjectURL(blob);
-        finalGifImg.src = url;
-        downloadLink.href = url;
-        result.style.display = "block";
-        
-        // 부드러운 스크롤 이동
-        result.scrollIntoView({ behavior: 'smooth' });
-    });
-
-    gif.on("abort", () => {
-        status.innerText = "실패: 렌더링이 중단되었습니다.";
-        renderBtn.disabled = false;
-    });
-
-    try {
-        gif.render();
-    } catch (err) {
-        console.error("Render Error:", err);
-        status.innerText = "렌더링 오류 발생.";
-        renderBtn.disabled = false;
-    }
+const theme = document.getElementById('theme');
+theme.setAttribute('aria-pressed', document.documentElement.dataset.theme === 'dark');
+theme.addEventListener('click', () => {
+  const value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = value;
+  theme.setAttribute('aria-pressed', value === 'dark');
+  try { localStorage.setItem('webpages-theme', value); } catch {}
 });
 </script>
+<main class="wrap" id="app">
+  <a href="index.html" class="back">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    도구 모음
+  </a>
+  <h1>PNG → GIF 변환기</h1>
+  <p class="intro">PNG 이미지를 파일 이름 순서로 이어 붙여 GIF를 만듭니다.</p>
+  <input type="file" id="files" accept=".png,image/png" multiple hidden>
+  <div role="alert" id="message" hidden></div>
+  <section id="progress" class="panel" hidden>
+    <div class="row"><span id="status" role="status"></span><button id="cancel" class="btn">취소</button></div>
+    <progress max="100" value="0" id="bar" aria-label="진행률"></progress>
+  </section>
+  <div class="panel" id="empty">
+    <button id="dropZone">
+<svg viewBox="0 0 360 212" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="180" cy="184" rx="104" ry="9" fill="#354eb8" opacity=".13"/>
+  <g stroke="#1b3264" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M71 70l-10-8m18-4-6-14m209 98 12 4m-19 9 8 10" fill="none"/>
+    <path d="M66 126q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12zm213-80q0 15 15 15-15 0-15 15 0-15-15-15 15 0 15-15z" fill="#fff"/>
+    <rect x="105" y="40" width="150" height="113" rx="12" fill="#7c96ff" transform="rotate(-14 180 96)"/>
+    <rect x="100" y="46" width="150" height="116" rx="12" fill="#b6ceff" transform="rotate(-6 175 104)"/>
+    <g transform="rotate(6 171 116)">
+      <rect x="94" y="58" width="154" height="112" rx="12" fill="white"/>
+      <rect x="104" y="68" width="134" height="92" rx="5" fill="#81ceff" stroke-width="2.5"/>
+      <circle cx="194" cy="94" r="14" fill="#ffe071" stroke-width="2.5"/>
+      <path d="M117 93h43q0-9-11-8c-2-15-23-13-23 1-8 0-9 7-9 7z" fill="white" stroke-width="2.5"/>
+      <path d="M104 128l30-22 53 34 23-24 28 21v18q0 5-5 5H109q-5 0-5-5z" fill="#68c694" stroke-width="2.5"/>
+      <path d="M104 152l56-32 74 40H109q-5 0-5-5z" fill="#b2e982" stroke-width="2.5"/>
+    </g>
+    <circle cx="238" cy="149" r="29" fill="#375eef"/>
+    <path d="M231 136v26l20-13z" fill="white" stroke="white"/>
+  </g>
+</svg>
 
+      <strong>PNG 파일을 여기에 놓으세요</strong>
+      <span class="small">여러 장을 한 번에 선택할 수 있어요.</span>
+      <span class="btn">파일 선택</span>
+    </button>
+  </div>
+  <div id="workspace" hidden>
+    <section class="panel">
+      <div class="row"><h2>미리보기</h2><button id="replace">파일 교체</button></div>
+      <div class="stage"><div class="frame" id="frame"><img id="preview" alt="선택한 PNG 프레임"></div></div>
+      <div class="player">
+        <button class="icon" id="play" aria-label="재생">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path id="playIcon" d="M5 2l13 8-13 8Z"/>
+          </svg>
+        </button>
+        <input id="seek" type="range" min="1" value="1" max="1" aria-label="미리보기 프레임">
+        <span id="counter"></span>
+      </div>
+      <p id="fileName" class="small"></p>
+    </section>
+    <form class="panel" id="settings">
+      <h2>변환 설정</h2>
+      <fieldset id="options">
+        <div class="fields">
+          <label>프레임 간격 (ms)<input id="delayInput" type="number" min="10" max="655350" step="10" value="100" required inputmode="numeric" aria-describedby="hint"></label>
+          <label>품질 (1~20)<input id="qualityInput" type="number" min="1" max="20" value="1" required inputmode="numeric" aria-describedby="hint"></label>
+          <p id="hint" class="small wide">간격은 10ms 단위입니다. 품질 숫자가 작을수록 더 많은 색을 사용합니다.</p>
+          <label class="wide">배경<select id="bg"><option value="#ffffff">흰색</option><option value="#000000">검은색</option><option value="transparent">투명</option></select></label>
+          <p id="sizeNote" class="small wide" hidden>크기가 다른 이미지는 첫 장에 맞춰 비율을 유지하고 여백을 채웁니다.</p>
+        </div>
+        <div class="row summary"><span id="info"></span><span id="duration"></span></div>
+        <button class="btn primary" id="renderBtn" type="submit">GIF 만들기</button>
+      </fieldset>
+    </form>
+  </div>
+  <section id="result" class="panel" hidden>
+    <div><h2 role="status" id="done">GIF 완성</h2><img id="finalGifImg" class="frame" alt="변환된 GIF"></div>
+    <a class="btn primary" id="downloadLink" download="animation.gif">GIF 다운로드</a>
+  </section>
+  <p class="privacy small">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/></svg>
+    이미지는 서버에 전송되지 않고 이 기기에서 처리됩니다.
+  </p>
+</main>
+<script>
+// 각 프레임을 독립적으로 압축한다. 워커는 픽셀 배열 한 장만 보유한다.
+function gifWorker() {
+  function paletteFor(data, limit, transparent) {
+    const first = transparent ? 1 : 0;
+    const colors = new Map();
+    const indices = new Uint8Array(data.length / 4);
+    const palette = new Uint8Array(768);
+    let exact = true;
+    // 색이 적은 그림은 원래 RGB 값을 그대로 보존한다.
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 128) continue;
+      const rgb = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+      if (!colors.has(rgb)) {
+        if (colors.size + first === limit) { exact = false; break; }
+        const n = colors.size + first;
+        colors.set(rgb, n);
+        palette.set(data.subarray(i, i + 3), n * 3);
+      }
+      indices[i / 4] = colors.get(rgb);
+    }
+    if (exact) return { indices, palette, count: colors.size + first };
+    // 5비트 RGB 히스토그램을 빈도 가중 중앙값으로 분할한다.
+    const bins = new Array(32768);
+    const key = i => ((data[i] >> 3) << 10) | ((data[i + 1] >> 3) << 5) | (data[i + 2] >> 3);
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 128) continue;
+      const k = key(i);
+      const bin = bins[k] || (bins[k] = { sum: [0, 0, 0], size: 0 });
+      for (let j = 0; j < 3; j++) bin.sum[j] += data[i + j];
+      bin.size++;
+    }
+    const used = bins.filter(Boolean);
+    if (!used.length) return { indices, palette, count: 2 };
+    function group(list) {
+      const low = [255,255,255], high = [0,0,0], sum = [0,0,0];
+      let size = 0;
+      for (const bin of list) {
+        size += bin.size;
+        for (let j = 0; j < 3; j++) {
+          const value = bin.sum[j] / bin.size;
+          low[j] = Math.min(low[j], value);
+          high[j] = Math.max(high[j], value);
+          sum[j] += bin.sum[j];
+        }
+      }
+      const spread = high.map((v,j) => v - low[j]);
+      const range = Math.max(...spread);
+      return { list, size, sum, axis: spread.indexOf(range), score: range * Math.sqrt(size) };
+    }
+    const groups = [group(used)];
+    while (groups.length + first < limit) {
+      const part = groups.reduce((a,b) => a.score > b.score ? a : b);
+      if (!part.score) break;
+      const {list, axis, size} = part;
+      list.sort((a,b) => a.sum[axis] / a.size - b.sum[axis] / b.size);
+      let mid = 0, total = 0;
+      while (mid < list.length - 1 && total < size / 2) total += list[mid++].size;
+      groups.splice(groups.indexOf(part), 1, group(list.slice(0,mid)), group(list.slice(mid)));
+    }
+    groups.forEach(({sum, size, list}, n) => {
+      palette.set(sum.map(v => Math.round(v / size)), 3 * (n + first));
+      for (const bin of list) bin.index = n + first;
+    });
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] >= 128) indices[i / 4] = bins[key(i)].index;
+    }
+    return { indices, palette, count: groups.length + first };
+  }
+
+  // GIF LZW. 코드는 하위 비트부터 쓰고 255바이트마다 블록을 나눈다.
+  function compress(pixels, depth, output, pos) {
+    const clear = 1 << depth;
+    let next = clear + 2, width = depth + 1;
+    const dictionary = new Map();
+    output[pos++] = depth;
+    let block = pos++, bits = 0, buffer = 0;
+    function emit(code) {
+      buffer |= code << bits;
+      bits += width;
+      while (bits >= 8) {
+        if (pos - block === 256) {
+          output[block] = 255;
+          block = pos++;
+        }
+        output[pos++] = buffer & 255;
+        buffer >>>= 8;
+        bits -= 8;
+      }
+      if (next === 1 << width && width < 12) width++;
+    }
+    emit(clear);
+    let prefix = pixels[0];
+    for (let i = 1; i < pixels.length; i++) {
+      const byte = pixels[i];
+      const key = (prefix << 8) | byte;
+      const found = dictionary.get(key);
+      if (found !== undefined) {
+        prefix = found;
+        continue;
+      }
+      emit(prefix);
+      if (next < 4096) dictionary.set(key, next++);
+      else {
+        emit(clear);
+        dictionary.clear();
+        width = depth + 1;
+        next = clear + 2;
+      }
+      prefix = byte;
+    }
+    emit(prefix);
+    emit(clear + 1);
+    if (bits) {
+      if (pos - block === 256) {
+        output[block] = 255;
+        block = pos++;
+      }
+      output[pos++] = buffer;
+    }
+    output[block] = pos - block - 1;
+    output[pos++] = 0;
+    return pos;
+  }
+
+  self.onmessage = ({ data }) => {
+    const { pixels, width, height, delay, limit, transparent, first } = data;
+    const { indices, palette, count } = paletteFor(pixels, limit, transparent);
+    const depth = Math.max(2, Math.ceil(Math.log2(count)));
+    const bytes = new Uint8Array(indices.length * 2 + 1024);
+    let pos = 0;
+    function write(...values) { bytes.set(values, pos); pos += values.length; }
+    function word(n) { write(n & 255, n >> 8); }
+    if (first) {
+      write(71,73,70,56,57,97); // GIF89a
+      word(width); word(height);
+      write(0x70,0,0);
+      write(0x21,0xff,11,78,69,84,83,67,65,80,69,50,46,48,3,1,0,0,0); // 무한 반복
+    }
+    write(0x21,0xf9,4,transparent ? 9 : 4);
+    word(delay / 10);
+    write(0,0,0x2c,0,0,0,0);
+    word(width); word(height);
+    write(0x80 | (depth - 1));
+    write(...palette.subarray(0, 3 << depth));
+    pos = compress(indices, depth, bytes, pos);
+    const chunk = bytes.slice(0, pos);
+    self.postMessage(chunk, [chunk.buffer]);
+  };
+}
+
+const $ = id => document.getElementById(id);
+const delayInput = $('delayInput'), qualityInput = $('qualityInput');
+let frames = [], width = 0, height = 0, index = 0;
+let timer = null, job = null, resultUrl = null;
+let playing = false;
+
+function showError(text = '') {
+  $('message').textContent = text;
+  $('message').hidden = !text;
+  if (text) $('message').scrollIntoView({block: 'nearest'});
+}
+
+function clearResult() {
+  $('result').hidden = true;
+  $('finalGifImg').removeAttribute('src');
+  $('downloadLink').removeAttribute('href');
+  if (resultUrl) URL.revokeObjectURL(resultUrl);
+  resultUrl = null;
+}
+
+function showFrame(n) {
+  index = n;
+  $('preview').src = frames[n].url;
+  $('fileName').textContent = frames[n].file.name;
+  $('seek').value = n + 1;
+  $('counter').textContent = (n + 1) + ' / ' + frames.length;
+}
+
+function schedule() {
+  clearInterval(timer);
+  timer = null;
+  if (playing && frames.length > 1 && !job && !document.hidden && delayInput.validity.valid) {
+    timer = setInterval(() => showFrame((index + 1) % frames.length), delayInput.valueAsNumber);
+  }
+}
+
+function playback(on) {
+  playing = on && frames.length > 1;
+  $('play').setAttribute('aria-label', playing ? '일시 정지' : '재생');
+  $('playIcon').setAttribute('d', playing ? 'M4 3h4v14H4zm8 0h4v14h-4z' : 'M5 2l13 8-13 8Z');
+  schedule();
+}
+
+function refresh() {
+  clearResult();
+  const bg = $('bg').value;
+  $('frame').style.background = bg === 'transparent' ? '' : bg;
+  $('duration').textContent = !delayInput.validity.valid ? '간격 확인' :
+    (frames.length * delayInput.valueAsNumber / 1000).toFixed(2) + '초';
+  schedule();
+}
+
+function fitPreview() {
+  if (!width) return;
+  const stage = $('frame').parentElement;
+  const scale = Math.min(stage.clientWidth / width, stage.clientHeight / height);
+  $('frame').style.width = width * scale + 'px';
+  $('frame').style.height = height * scale + 'px';
+}
+
+function busy(on) {
+  for (const id of ['options','files','dropZone','replace','cancel','play','seek']) {
+    $(id).disabled = id === 'cancel' ? !on : on;
+  }
+  $('progress').hidden = !on;
+  if (on) {
+    $('bar').value = 0;
+    $('cancel').focus();
+  }
+  $('play').disabled = $('seek').disabled = on || frames.length < 2;
+  $('workspace').setAttribute('aria-busy', on);
+  schedule();
+}
+
+function progress(text, n, count) {
+  $('bar').value = Math.round(n * 100 / count);
+  $('status').textContent = text + ' · ' + n + ' / ' + count;
+}
+
+// 파일 교체와 변환은 한 번에 하나만 실행하고 취소·실패 때도 잠금을 푼다.
+async function run(task) {
+  if (job) return;
+  job = new AbortController();
+  const signal = job.signal;
+  showError();
+  busy(true);
+  try {
+    await task(signal);
+  } catch (e) {
+    if (signal.aborted) showError('작업을 취소했습니다.');
+    else if (e instanceof DOMException) showError('파일을 처리하지 못했습니다. 이미지 크기와 브라우저 설정을 확인해 주세요.');
+    else showError(e.message || '처리할 수 없습니다. 파일을 확인해 주세요.');
+  } finally {
+    job = null;
+    busy(false);
+    if (document.activeElement === document.body || document.activeElement === $('cancel')) {
+      const target = !frames.length ? 'dropZone' : task === render ? 'renderBtn' : 'replace';
+      $(target).focus({preventScroll:true});
+    }
+  }
+}
+
+function waitFor(signal, setup) {
+  return new Promise((resolve, reject) => {
+    const abort = () => finish(new Error('취소'));
+    const timeout = setTimeout(() => finish(new Error('처리 시간이 초과됐습니다. 더 작은 이미지로 다시 시도해 주세요.')), 60000);
+    function finish(error, value) {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', abort);
+      if (error) reject(error);
+      else resolve(value);
+    }
+    if (signal.aborted) return abort();
+    signal.addEventListener('abort', abort, {once: true});
+    try { setup(finish); } catch (e) { finish(e); }
+  });
+}
+
+function decode(frame, signal) {
+  return waitFor(signal, finish => {
+    const img = new Image();
+    img.onload = () => finish(null, img);
+    img.onerror = () => finish(new Error(frame.file.name + ' 파일을 읽을 수 없습니다. PNG가 손상되지 않았는지 확인해 주세요.'));
+    img.src = frame.url;
+  });
+}
+
+function release(list) {
+  for (const item of list) URL.revokeObjectURL(item.url);
+}
+
+function loadFiles(selection) {
+  if (job || !selection.length) return;
+  const files = Array.from(selection).filter(f => f.type === 'image/png' || /\.png$/i.test(f.name));
+  if (!files.length) return showError('PNG 파일을 선택해 주세요.');
+  files.sort((a,b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
+  const skipped = selection.length - files.length;
+  return run(async signal => {
+    const next = [];
+    let w, h, mixed = false;
+    try {
+      for (const file of files) {
+        progress('이미지 확인 중', next.length, files.length);
+        const header = new Uint8Array(await file.slice(0,24).arrayBuffer());
+        if (signal.aborted) throw new Error('취소');
+        if (header.length < 24 || ![137,80,78,71,13,10,26,10].every((b,i) => header[i] === b)) {
+          throw new Error(file.name + ' 파일은 올바른 PNG가 아닙니다.');
+        }
+        const view = new DataView(header.buffer);
+        const x = view.getUint32(16), y = view.getUint32(20);
+        if (!x || !y || x > 16384 || y > 16384 || x * y > 16777216) {
+          throw new Error(file.name + ' 이미지 크기를 확인해 주세요. 한 변은 최대 16,384px, 한 장은 최대 16,777,216픽셀입니다.');
+        }
+        const item = {file, url: URL.createObjectURL(file)};
+        next.push(item);
+        const img = await decode(item, signal);
+        if (!w) { w = img.naturalWidth; h = img.naturalHeight; }
+        if (img.naturalWidth !== w || img.naturalHeight !== h) mixed = true;
+      }
+    } catch (e) {
+      release(next);
+      throw e;
+    }
+    release(frames);
+    frames = next;
+    width = w;
+    height = h;
+    $('empty').hidden = true;
+    $('workspace').hidden = false;
+    $('sizeNote').hidden = !mixed;
+    $('seek').max = frames.length;
+    $('info').textContent = frames.length + '장 · ' + w + ' × ' + h;
+    fitPreview();
+    showFrame(0);
+    refresh();
+    playback(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (skipped) showError('PNG가 아닌 파일 ' + skipped + '개를 제외했습니다.');
+  });
+}
+
+async function render(signal) {
+  clearResult();
+  const delay = delayInput.valueAsNumber;
+  const limit = Math.round(256 - (qualityInput.valueAsNumber - 1) * 224 / 19);
+  const bg = $('bg').value, transparent = bg === 'transparent';
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  if (!ctx) throw new Error('이미지를 그릴 수 없습니다. 이미지 크기를 줄여주세요.');
+  const script = new Blob(['(', gifWorker.toString(), ')()'], {type: 'text/javascript'});
+  const workerUrl = URL.createObjectURL(script);
+  let worker;
+  try {
+    const parts = [];
+    for (let i = 0; i < frames.length; i++) {
+      progress('GIF 만드는 중', i, frames.length);
+      const img = await decode(frames[i], signal);
+      const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+      const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+      if (transparent) ctx.clearRect(0,0,width,height);
+      else {
+        ctx.fillStyle = bg;
+        ctx.fillRect(0,0,width,height);
+      }
+      ctx.drawImage(img, (width-w)/2, (height-h)/2, w, h);
+      const pixels = ctx.getImageData(0,0,width,height).data;
+      const chunk = await waitFor(signal, finish => {
+        if (!worker) worker = new Worker(workerUrl);
+        worker.onmessage = e => finish(null, e.data);
+        worker.onerror = worker.onmessageerror = () => finish(new Error('GIF 변환에 실패했습니다. 다시 시도해 주세요.'));
+        worker.postMessage({pixels,width,height,delay,limit,transparent,first:i === 0}, [pixels.buffer]);
+      });
+      parts.push(chunk);
+      progress('GIF 만드는 중', i + 1, frames.length);
+    }
+    parts.push(new Uint8Array([0x3b]));
+    const blob = new Blob(parts, {type: 'image/gif'});
+    resultUrl = URL.createObjectURL(blob);
+    $('finalGifImg').src = resultUrl;
+    $('downloadLink').href = resultUrl;
+    $('done').textContent = 'GIF 완성 · ' + (blob.size / 1024).toFixed(1) + ' KB';
+    $('result').hidden = false;
+    playback(false);
+    $('downloadLink').focus();
+    $('result').scrollIntoView({ block: 'nearest' });
+  } finally {
+    if (worker) worker.terminate();
+    URL.revokeObjectURL(workerUrl);
+    canvas.width = canvas.height = 0;
+  }
+}
+
+$('dropZone').onclick = $('replace').onclick = () => $('files').click();
+$('files').onchange = e => {
+  loadFiles(e.target.files);
+  e.target.value = '';
+};
+window.addEventListener('dragover', e => {
+  e.preventDefault();
+  if (!job) $('app').classList.add('dragging');
+});
+window.addEventListener('dragleave', e => {
+  if (!e.relatedTarget) $('app').classList.remove('dragging');
+});
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  $('app').classList.remove('dragging');
+  if (!job) loadFiles(e.dataTransfer.files);
+});
+$('settings').oninput = refresh;
+$('settings').onsubmit = e => {
+  e.preventDefault();
+  if (frames.length && !job && $('settings').reportValidity()) run(render);
+};
+$('play').onclick = () => playback(!playing);
+$('seek').oninput = () => {
+  playback(false);
+  showFrame($('seek').valueAsNumber - 1);
+};
+$('cancel').onclick = () => { if (job) job.abort(); };
+window.addEventListener('resize', fitPreview);
+document.addEventListener('visibilitychange', schedule);
+window.addEventListener('pagehide', e => {
+  if (job) job.abort();
+  clearInterval(timer);
+  if (!e.persisted) {
+    release(frames);
+    clearResult();
+  }
+});
+window.addEventListener('pageshow', schedule);
+</script>
 </body>
 </html>
