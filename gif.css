@@ -1,0 +1,76 @@
+main.wrap { padding-top: 26px; }
+.back { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 15px; margin-bottom: 16px; }
+.back svg { margin-right: 6px; }
+.back:hover { color: var(--blue); }
+.intro { margin-bottom: 26px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; }
+#dropZone {
+  width: 100%; display: flex; align-items: center; flex-direction: column;
+  border: 2px dashed var(--dash); border-radius: 15px; padding: 24px 12px 38px;
+  background: var(--tint); transition: border-color .2s, background .2s;
+}
+#dropZone svg { width: 100%; height: 156px; max-width: 300px; }
+#dropZone:hover, #app.dragging #dropZone { border-color: var(--blue); }
+#app.dragging .panel { outline: 3px solid var(--blue); }
+#dropZone strong { font-size: clamp(18px,2.4vw,22px); }
+.small { color: var(--muted); font-size: 14px; }
+#dropZone .small { margin: 6px 0 22px; }
+.btn {
+  display: inline-flex; justify-content: center; align-items: center; padding: 10px 18px;
+  min-height: 46px; font-size: 15px; font-weight: 700; border-radius: 12px; background: var(--soft);
+}
+.btn:hover { background: var(--tint); color: var(--blue); }
+.primary, #dropZone .btn { background: #3056d6; color: white; }
+.primary:hover, #dropZone:hover .btn { background: #2445bc; color: white; }
+button:disabled, fieldset:disabled { opacity: .62; cursor: wait; }
+.privacy { display: flex; justify-content: center; align-items: center; margin: 18px auto 0; }
+.privacy svg { margin-right: 8px; }
+#workspace { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(300px,1fr); gap: 22px; }
+#workspace .panel { min-width: 0; }
+h2 { font-size: 20px; }
+.stage {
+  display: flex; align-items: center; justify-content: center; margin: 18px 0;
+  height: 300px; border-radius: 14px; background: var(--soft); overflow: hidden;
+}
+.frame {
+  background-color: white; background-image: conic-gradient(#e6e8ef 25%,white 0 50%,#e6e8ef 0 75%,white 0);
+  background-size: 20px 20px; max-width: 100%; max-height: 100%;
+}
+.frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#fileName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 15px; align-items: center; }
+.player input { width: 100%; min-width: 0; margin: 0; min-height: 44px; accent-color: var(--blue); }
+#counter { font-variant-numeric: tabular-nums; font-size: 14px; }
+#replace { font-weight: 700; color: var(--blue); min-height: 44px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 18px 0; }
+label { display: block; font-size: 14px; font-weight: 600; }
+input[type=number], select {
+  appearance: auto; display: block; width: 100%; background: var(--paper); font-size: 16px; font-weight: normal;
+  padding: 10px; min-height: 46px; border-radius: 10px; border: 1px solid var(--line); margin-top: 6px;
+}
+input:invalid { border-color: var(--error); }
+.wide { grid-column: 1/-1; }
+.fields p { margin-top: -7px; }
+.summary { padding: 16px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#renderBtn,#downloadLink { width: 100%; }
+#message { margin: 16px 0; font-size: 15px; color: var(--error); }
+#progress { margin: 18px 0; padding: 14px 18px; }
+progress { display: block; width: 100%; height: 10px; accent-color: var(--blue); margin-top: 12px; }
+#result { margin-top: 22px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 20px; align-items: center; }
+#finalGifImg { display: block; max-height: 260px; max-width: 100%; margin-top: 16px; border-radius: 10px; }
+@media (max-width: 780px) {
+  #workspace { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  main.wrap { padding-top: 12px; }
+  .back { margin-bottom: 12px; }
+  .panel { padding: 16px; border-radius: 18px; }
+  #empty { padding: 10px; }
+  .stage { height: 230px; }
+  #result { grid-template-columns: minmax(0,1fr); }
+  #dropZone .small { font-size: 13px; }
+  .privacy { font-size: 13px; }
+}
+@media (max-width: 339px) {
+  .fields { grid-template-columns: 1fr; }
+  .player { gap: 8px; }
+}

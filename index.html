@@ -4,88 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>도구 모음 · Webpages</title>
-<script>
-try {
-  if (localStorage.getItem('webpages-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-} catch {}
-</script>
-<style>
-* { box-sizing: border-box; }
-:root {
-  color-scheme: light;
-  --paper: #f7f8fc; --surface: #fff; --soft: #eef2fa; --ink: #182340;
-  --muted: #52627c; --line: #dce2ee; --blue: #3159dc; --tint: #eef3ff;
-  --dash: #98adef; --error: #ac2533; --shadow: 0 8px 24px #15275b09;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #111621; --surface: #1c2332; --soft: #273246; --ink: #f3f5ff;
-  --muted: #b3c0d7; --line: #354159; --blue: #a1bbff; --tint: #233154;
-  --dash: #7795ea; --error: #ffa9ae; --shadow: 0 8px 24px #0002;
-}
-body {
-  margin: 0; background: var(--paper); color: var(--ink);
-  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", Arial, "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
-  letter-spacing: -.025em; word-break: keep-all; overflow-wrap: anywhere;
-}
-[hidden] { display: none !important; }
-h1,h2,p { margin: 0; }
-h1 { font-size: clamp(30px,4vw,42px); line-height: 1.25; letter-spacing: -.055em; }
-h2 { font-size: 22px; letter-spacing: -.04em; }
-p { color: var(--muted); }
-a { color: inherit; text-decoration: none; }
-button,input,select { font: inherit; color: inherit; }
-button { letter-spacing: inherit; cursor: pointer; border: 0; padding: 0; background: none; }
-a:focus,button:focus,input:focus,select:focus { outline: 3px solid var(--blue); outline-offset: 4px; }
-:focus:not(:focus-visible) { outline: none; }
-svg { display: block; flex: none; }
-.wrap { width: 92%; max-width: 992px; margin: 0 auto; }
-header { border-bottom: 1px solid var(--line); background: var(--surface); }
-nav,.brand,.icon,.row { display: flex; align-items: center; }
-nav,.row { justify-content: space-between; gap: 12px; }
-nav { min-height: 76px; }
-.brand svg { margin-right: 10px; }
-.brand { font-size: 20px; font-weight: 800; letter-spacing: -.05em; }
-.icon {
-  width: 44px; height: 44px; border-radius: 50%; justify-content: center;
-  background: var(--surface); border: 1px solid var(--line); flex-shrink: 0;
-}
-.icon:hover { color: var(--blue); background: var(--tint); }
-[data-theme="dark"] #moon, :root:not([data-theme="dark"]) #sun { display:none; }
-main.wrap { padding: clamp(36px,7vh,80px) 0 64px; }
-.intro { margin: 10px 0 32px; }
-@media (max-width: 640px) {
-  nav { min-height: 64px; }
-  .wrap { width: calc(100% - 36px); }
-  .intro { font-size: 15px; margin-bottom: 22px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-}
-.tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
-.tool {
-  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
-  overflow: hidden; border-radius: 22px; transition: transform .2s, border-color .2s;
-}
-.art {
-  display: grid; place-items: center; background-color: #dfebff;
-  background-image: radial-gradient(#4564bc29 1px, transparent 1px); background-size: 16px 16px;
-}
-.art.warm { background-color: #ffead3; background-image: radial-gradient(#b76b342c 1px,transparent 1px); }
-.art svg { width: 100%; height: 232px; }
-.tool .row { padding: 25px 26px 28px; }
-.tool p { font-size: 15px; margin-top: 6px; }
-.tool .icon { background: var(--soft); border: 0; }
-.tool:hover,.tool:focus-visible { transform: translateY(-3px); border-color: var(--dash); }
-.tool:hover .icon,.tool:focus-visible .icon { color: white; background: #3159dc; }
-@media (max-width: 720px) {
-  .tools { grid-template-columns: 1fr; gap: 18px; }
-  .art svg { height: 158px; }
-  .tool .row { padding: 18px; }
-  .tool p { font-size: 14px; }
-  h2 { font-size: 20px; }
-}
-</style>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
 <header>
@@ -105,16 +26,7 @@ main.wrap { padding: clamp(36px,7vh,80px) 0 64px; }
     </button>
   </nav>
 </header>
-<script>
-const theme = document.getElementById('theme');
-theme.setAttribute('aria-pressed', document.documentElement.dataset.theme === 'dark');
-theme.addEventListener('click', () => {
-  const value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = value;
-  theme.setAttribute('aria-pressed', value === 'dark');
-  try { localStorage.setItem('webpages-theme', value); } catch {}
-});
-</script>
+
 <main class="wrap">
   <h1>도구 모음</h1>
   <p class="intro">설치 없이 브라우저에서 바로 시작하세요.</p>
