@@ -2,6 +2,8 @@
 
 [도구 열기](https://h000n.github.io/Webpages/) · [클래식 기타 튜너](https://h000n.github.io/Webpages/Tuning.html) · [PNG → GIF](https://h000n.github.io/Webpages/png_to_gif.html)
 
+[![PNG 변환기와 기타 튜너 선택 화면](preview.png)](https://h000n.github.io/Webpages/)
+
 ## 클래식 기타 튜너
 
 마이크 권한을 허용하고 한 줄씩 튕기세요. 자동 감지 또는 수동 고정 모드를 지원합니다. 같은 줄이 ±3센트 안에 연속으로 1초 동안 들어오면 완료됩니다. 소리가 사라지거나 줄이 바뀌면 진행률을 다시 계산합니다. 마이크를 사용하려면 HTTPS 또는 localhost에서 여세요.
